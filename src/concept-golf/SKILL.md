@@ -20,8 +20,10 @@ or policy, a process, a piece of state.
 
 - Count every concept the final design relies on, including the glue: the
   loop that drives it, the lock, the retry, the tie-break rule, the
-  scheduler. A concept is free only when the platform or language already
-  provides it and the design uses it as-is.
+  scheduler. A platform or language primitive is free when the design
+  uses it for its ordinary job (a timer that fires, an atomic rename). A
+  primitive put to a new job is a concept: binding a port so a second
+  process can't start is a lock.
 - Count a concept once, however many times it is used. A hash used for
   both change detection and integrity checking is one concept.
 - A field on a record is part of the record's concept. A field that
@@ -45,6 +47,13 @@ or policy, a process, a piece of state.
 4. **Push.** Once the card looks finished, try at least one more stroke:
    pick two survivors and ask whether one could do both jobs. Stop only
    when every remaining merge would break a must-keep requirement.
+5. **Walk.** Trace one full run of the final design as numbered steps:
+   what starts it, each thing it does, what happens when a step fails,
+   and what happens on the next run. Tag every step with the final
+   concept that does it, or with the platform primitive doing its
+   ordinary job.
+   A step you cannot tag is an uncounted concept: add it to the final
+   concepts and rescore.
 
 ## The card
 
@@ -53,14 +62,15 @@ Report the result in this shape:
 1. **Score**: `N concepts, par P`.
 2. **Final concepts**: numbered, each with one line on what it does and
    which requirements it carries.
-3. **Cut**: each removed concept, and which surviving concept absorbed it.
-4. **Ledger**: each requirement marked *kept*, *weakened* or *dropped*.
+3. **Walk**: the tagged steps from the walk.
+4. **Cut**: each removed concept, and which surviving concept absorbed it.
+5. **Ledger**: each requirement marked *kept*, *weakened* or *dropped*.
    A requirement is *weakened* whenever its behavior changed in any case,
    including edge cases such as concurrent edit vs delete. Say what
    changed.
-5. **Costs**: what the smaller design gives up (performance, scale,
+6. **Costs**: what the smaller design gives up (performance, scale,
    operability) that the requirements did not ask for.
-6. **Missed putts**: the merges from the push step that failed, and the
+7. **Missed putts**: the merges from the push step that failed, and the
    requirement each one would have broken.
 
 Then ask the user whether to apply the winning design. Change code only on

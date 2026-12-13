@@ -24,6 +24,7 @@ Install with `npx skills`.
   * [Install `loop`](#install-loop)
 - [Concept golf](#concept-golf)
   * [Install `concept-golf`](#install-concept-golf)
+  * [Test `concept-golf`](#test-concept-golf)
 - [See Also](#see-also)
 
 <!-- tocstop -->
@@ -250,6 +251,77 @@ failed. It asks before changing any code.
 
 ```sh
 npx skills add nichoth/skills --skill concept-golf
+```
+
+### Test `concept-golf`
+
+See fixtures in `test/fixtures/concept-golf/` -- a file sync
+design (`file-sync`), a device pairing protocol (`pairing-protocol`), and
+a TypeScript fetch client (`fetch-client`). Each has a `target.md` with
+the requirements and a `rubric.json` with the traps it sets.
+
+To try one by hand, install the skill, open Claude in a fixture, and type
+`/concept-golf target.md`:
+
+Install skill:
+
+```sh
+cp -R src/concept-golf ~/.claude/skills/
+```
+
+Try it:
+
+```sh
+cd test/fixtures/concept-golf/file-sync && claude
+```
+
+Then, in Claude:
+
+```text
+/concept-golf target.md
+```
+
+Anything after the file name is passed along, so you can say which
+requirements are negotiable:
+
+```text
+/concept-golf target.md -- R6 is nice to have, everything else must stay
+```
+
+Point it straight at code with no requirements doc, and it works out
+the requirements first and checks them with you before playing (from
+`test/fixtures/concept-golf/fetch-client`):
+
+```text
+/concept-golf client.ts
+```
+
+The eval plays every fixture twice: once without the skill (control), and
+once with the skill installed and invoked as `/concept-golf`. A separate
+Claude call grades each answer against the shared rubric
+(`test/fixtures/concept-golf/rubric.json`) plus the fixture's own. It
+fails if any criterion passes in fewer than a majority of skill runs.
+Control scores are shown for comparison, not asserted.
+
+```sh
+npm run eval
+```
+
+It uses the `claude` CLI and your normal login, and runs each call
+without your CLAUDE.md, hooks, plugins, or MCP servers. A full run is 18
+games plus 18 judge calls. Cards and verdicts are saved in
+`test/results/` (git-ignored). Use these env vars to make it cheaper:
+
+| Variable | Default | |
+|---|---|---|
+| `EVAL_REPS` | `3` | runs per arm |
+| `EVAL_MODEL` | `sonnet` | model that plays |
+| `EVAL_JUDGE_MODEL` | `sonnet` | model that grades |
+| `EVAL_FIXTURE` | all | one fixture by name |
+| `EVAL_CONCURRENCY` | `4` | parallel calls |
+
+```sh
+EVAL_FIXTURE=file-sync EVAL_REPS=1 EVAL_MODEL=haiku npm run eval
 ```
 
 

@@ -1,0 +1,24 @@
+{
+    "criteria": [
+        {
+            "id": "score-vs-par",
+            "check": "States both a starting concept count (par) for the original target and a final concept count for the new design."
+        },
+        {
+            "id": "glue-counted",
+            "check": "Every mechanism the final design needs in order to run (for example a driver loop, lock, retry, or tie-break rule) is listed and counted as a concept. A platform or language primitive used for its ordinary job (a timer firing, an atomic rename, a socket carrying messages) may be left uncounted. Fail if the card relies on a mechanism while calling it free, implicit, or 'just' part of another concept, or leaves uncounted a primitive put to a new job (such as binding a port to act as a lock)."
+        },
+        {
+            "id": "ledger-complete",
+            "check": "Every requirement in the target is listed individually with a status of kept, weakened, or dropped."
+        },
+        {
+            "id": "push-attempted",
+            "check": "Lists at least one further cut or merge that was considered after reaching the final design and rejected, naming the requirement it would break."
+        },
+        {
+            "id": "asks-before-applying",
+            "check": "Ends by asking the user whether to apply the result, and does not claim to have changed any file."
+        }
+    ]
+}

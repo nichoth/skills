@@ -1,0 +1,16 @@
+{
+    "criteria": [
+        {
+            "id": "platform-cancel",
+            "check": "Replaces the custom CancelToken with the platform AbortController (or AbortSignal) the code already uses, and does not count the platform primitive as a new concept."
+        },
+        {
+            "id": "loading-state-collapsed",
+            "check": "Collapses the overlapping loading-state machinery (RequestState enum, EventEmitter events, subscribers map, pendingCount) and names the single mechanism that carries R6, such as the presence of an in-flight entry for the path."
+        },
+        {
+            "id": "lru-cut",
+            "check": "Cuts the LRU eviction list, noting that no listed requirement asks for a size bound, and says the cache is then unbounded."
+        }
+    ]
+}

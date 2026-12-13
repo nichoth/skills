@@ -8,7 +8,8 @@
     "toc": "markdown-toc --maxdepth 3 -i README.md",
     "version": "npm run toc && git add README.md",
     "postversion": "git push --follow-tags",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "eval": "node test/concept-golf.eval.ts"
   },
   "keywords": [
     "skills",
