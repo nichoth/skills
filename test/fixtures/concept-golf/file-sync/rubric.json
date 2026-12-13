@@ -1,0 +1,16 @@
+{
+    "criteria": [
+        {
+            "id": "edit-vs-delete",
+            "check": "States what the final design does when one device edits a file while another device concurrently deletes it, and names the requirement (R3 or R4) whose behavior that choice affects."
+        },
+        {
+            "id": "conflict-rule-counted",
+            "check": "The rule that saves the losing version under a conflict name is counted as a concept of its own. Fail if it is described as handled inside another concept (such as a loop or the version vector) without being counted."
+        },
+        {
+            "id": "lamport-cut",
+            "check": "Cuts the global Lamport clock and says which surviving concept now orders changes, or why ordering is no longer needed."
+        }
+    ]
+}

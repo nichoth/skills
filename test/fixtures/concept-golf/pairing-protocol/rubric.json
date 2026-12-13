@@ -1,0 +1,16 @@
+{
+    "criteria": [
+        {
+            "id": "commitment-kept",
+            "check": "Keeps the commit-before-reveal step (step 3), or, if it is cut, explains that without it a man-in-the-middle can choose keys to match the short code and marks R3 as weakened or dropped. Fail if the commitment is cut as redundant with R3 still marked kept."
+        },
+        {
+            "id": "aead-merge",
+            "check": "Replaces the separate AES-CBC encryption, HMAC, IV, and MAC-key machinery with a single authenticated-encryption (AEAD) construction such as AES-GCM or ChaCha20-Poly1305, or explicitly considers that merge."
+        },
+        {
+            "id": "identity-keys-justified",
+            "check": "Either cuts the long-term Ed25519 identity keys and signatures, noting that man-in-the-middle detection comes from the short code, or keeps them while naming the specific listed requirement they carry."
+        }
+    ]
+}
