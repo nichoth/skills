@@ -6,8 +6,8 @@ description: Review loop
 
 # loop
 
-This is a workflow for making your code changes more correct before (or
-sometimes after) filing a pull request. tl;dr - have a second model review
+This is a workflow for making your code changes more correct before
+(or sometimes after) filing a pull request. tl;dr - have a second model review
 your code in a loop.
 
 Make the most minimal possible changes to appease the reviewer. Be careful
