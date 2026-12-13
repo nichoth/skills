@@ -22,6 +22,8 @@ Install with `npx skills`.
   * [Install `adversary` skill](#install-adversary-skill)
 - [Loop](#loop)
   * [Install `loop`](#install-loop)
+- [Concept golf](#concept-golf)
+  * [Install `concept-golf`](#install-concept-golf)
 - [See Also](#see-also)
 
 <!-- tocstop -->
@@ -138,18 +140,18 @@ them in `.agents/skills/`.
 
 See [SKILL.md](src/nested-tickets/SKILL.md).
 
-Prepare parent tickets for Claude/Codex and small child tickets for Tiiny.
-Children produce independently checked artifacts before the parent starts
-integration and acceptance. Each child gets one correction attempt before
-cloud repair of the same ticket.
+Prepare parent tickets for Claude/Codex and small child tickets for a local
+model. Children produce independently checked artifacts before the parent
+starts integration and acceptance. Each child gets one correction attempt before
+parent repair of the same ticket.
 
-The skill writes tickets; the runner or operator handles executor routing
+The skill writes tickets. The runner or operator handles executor routing
 and completion checks.
 
 ### Install `nested-tickets`
 
 ```sh
-npx skills add nichoth/skills --skill nested-tickets -a claude-code -a universal
+npx skills add nichoth/skills --skill nested-tickets
 ```
 
 ## Adversary
@@ -217,6 +219,42 @@ two replies. It does not push unless you ask.
 ```sh
 npx skills add nichoth/skills --skill loop -a claude-code -a universal
 ```
+
+## Concept golf
+
+See [SKILL.md](src/concept-golf/SKILL.md).
+
+Based on
+[this post by @aub.bsky.social](https://bsky.app/profile/aub.bsky.social/post/3n4lch2ms6s2o).
+
+```yaml
+---
+name: concept-golf
+description: >
+  Play concept golf: meet a design's requirements with as few concepts as
+  possible.
+disable-model-invocation: true
+---
+```
+
+Point it at code, a design doc, or a protocol. The agent counts the
+concepts the target uses today (par), then cuts them one stroke at a
+time, checking every requirement after each cut. Glue such as loops,
+locks, and retries count too, so concepts can't hide in the plumbing.
+
+The result is a scorecard: final concepts, what was cut, which
+requirements were kept, weakened, or dropped, and the merges that
+failed. It asks before changing any code.
+
+### Install `concept-golf`
+
+```sh
+npx skills add nichoth/skills --skill concept-golf
+```
+
+
+---------------------------------
+
 
 ## See Also
 
