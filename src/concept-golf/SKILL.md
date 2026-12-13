@@ -54,6 +54,11 @@ or policy, a process, a piece of state.
    ordinary job.
    A step you cannot tag is an uncounted concept: add it to the final
    concepts and rescore.
+6. **Trace the cuts.** For each cut concept, name its old job and find
+   the walk step that now does that job, or say why the job is gone. When
+   a step does the old job by a different means (a service manager
+   instead of the lock, "the hub wins" instead of the tie-break rule),
+   the concept came back under a new name: count it again.
 
 ## The card
 
@@ -63,7 +68,8 @@ Report the result in this shape:
 2. **Final concepts**: numbered, each with one line on what it does and
    which requirements it carries.
 3. **Walk**: the tagged steps from the walk.
-4. **Cut**: each removed concept, and which surviving concept absorbed it.
+4. **Cut**: each removed concept, its old job, and the walk step that now
+   does that job (or why the job is gone).
 5. **Ledger**: each requirement marked *kept*, *weakened* or *dropped*.
    A requirement is *weakened* whenever its behavior changed in any case,
    including edge cases such as concurrent edit vs delete. Say what
