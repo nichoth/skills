@@ -1,4 +1,4 @@
-import { runClaude, isRecord } from './claude.ts'
+import { type Backend, isRecord } from './backend.ts'
 
 export interface Criterion {
     id:string;
@@ -22,13 +22,17 @@ something it implies but does not state. Return one verdict per criterion,
 using the criterion's id. Write the reason first, then set pass to match
 it.`
 
-const SCHEMA = JSON.stringify({
+// Strict form (closed objects, all keys required) so that every backend's
+// structured-output mode accepts it.
+const SCHEMA = {
     type: 'object',
+    additionalProperties: false,
     properties: {
         verdicts: {
             type: 'array',
             items: {
                 type: 'object',
+                additionalProperties: false,
                 // reason comes before pass so the verdict follows from it
                 properties: {
                     id: { type: 'string' },
@@ -40,14 +44,13 @@ const SCHEMA = JSON.stringify({
         },
     },
     required: ['verdicts'],
-})
+}
 
-export async function judge ({ target, criteria, answer, model, cwd }:{
+export async function judge ({ judge, target, criteria, answer }:{
+    judge:Backend;
     target:SourceFile[];
     criteria:Criterion[];
     answer:string;
-    model:string;
-    cwd:string;
 }):Promise<Verdict[]> {
     const prompt = [
         '# The target the answer was about',
@@ -58,17 +61,10 @@ export async function judge ({ target, criteria, answer, model, cwd }:{
         answer,
     ].join('\n\n')
 
-    const result = await runClaude({
+    const result = await judge.complete({
+        system: SYSTEM,
         prompt,
-        cwd,
-        args: [
-            '--model', model,
-            '--setting-sources', '',
-            '--tools', '',
-            '--disable-slash-commands',
-            '--system-prompt', SYSTEM,
-            '--json-schema', SCHEMA,
-        ],
+        schema: SCHEMA,
     })
 
     if (result.kind === 'error') {

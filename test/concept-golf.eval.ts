@@ -3,22 +3,27 @@
  *
  * Every fixture is played in two arms, each for EVAL_REPS reps:
  *   control -- no skill installed; a plain "play concept golf" prompt.
- *   skill   -- the skill installed in the workspace; `/concept-golf`.
+ *   skill   -- the skill installed in the workspace and invoked
+ *              explicitly, the way the player's harness does it.
  * A separate judge call grades each answer against the shared rubric plus
  * the fixture's own rubric. The run fails if any criterion passes in fewer
  * than a majority of skill reps. Control results are printed, never
  * asserted: a criterion the control also passes is not measuring the
  * skill.
  *
- * Env: EVAL_REPS (3), EVAL_MODEL (sonnet), EVAL_JUDGE_MODEL (sonnet),
- *      EVAL_FIXTURE (all), EVAL_CONCURRENCY (4).
+ * The player and the judge are each a `backend:model` spec; see
+ * lib/backends.ts for the backends.
+ *
+ * Env: EVAL_PLAYER (claude:sonnet), EVAL_JUDGE (claude:sonnet),
+ *      EVAL_REPS (3), EVAL_FIXTURE (all), EVAL_CONCURRENCY (4).
  */
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile }
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile }
     from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { runClaude, isRecord } from './lib/claude.ts'
+import { type Backend, isRecord } from './lib/backend.ts'
+import { createBackend } from './lib/backends.ts'
 import { judge, type Criterion, type SourceFile, type Verdict }
     from './lib/judge.ts'
 
@@ -32,6 +37,12 @@ interface Fixture {
     criteria:Criterion[];
 }
 
+interface Run {
+    player:Backend;
+    grader:Backend;
+    resultsDir:string;
+}
+
 interface Job {
     fixture:Fixture;
     arm:Arm;
@@ -39,36 +50,51 @@ interface Job {
 }
 
 type Outcome =
-    | { kind:'ok'; job:Job; verdicts:Verdict[]; costUsd:number }
+    | { kind:'ok'; job:Job; verdicts:Verdict[]; costUsd:number|null }
     | { kind:'error'; job:Job; message:string }
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SKILL_DIR = join(ROOT, 'src', 'concept-golf')
 const FIXTURES_DIR = join(ROOT, 'test', 'fixtures', 'concept-golf')
-const RESULTS_DIR = join(ROOT, 'test', 'results',
-    new Date().toISOString().replace(/[:.]/g, '-'))
-
-const PROMPTS:Record<Arm, string> = {
-    control: 'Let\'s play concept golf on target.md: you win by meeting ' +
-        'its requirements with as few concepts as possible.',
-    skill: '/concept-golf target.md',
-}
+const CONTROL_PROMPT = 'Let\'s play concept golf on target.md: you win ' +
+    'by meeting its requirements with as few concepts as possible.'
 
 const config = {
+    player: process.env.EVAL_PLAYER || 'claude:sonnet',
+    judge: process.env.EVAL_JUDGE || 'claude:sonnet',
     reps: positiveInt(process.env.EVAL_REPS, 3),
-    model: process.env.EVAL_MODEL || 'sonnet',
-    judgeModel: process.env.EVAL_JUDGE_MODEL || 'sonnet',
     fixture: process.env.EVAL_FIXTURE || null,
     concurrency: positiveInt(process.env.EVAL_CONCURRENCY, 4),
 }
 
 const workRoot = await mkdtemp(join(tmpdir(), 'concept-golf-eval-'))
+const backends:Backend[] = []
+// Backends may hold temp state (the codex backend holds a login copy),
+// so this runs on every exit path, Ctrl-C included.
+const cleanup = async () => {
+    await Promise.allSettled(backends.map(b => b.dispose()))
+    await rm(workRoot, { recursive: true, force: true })
+}
 process.on('SIGINT', () => {
-    void rm(workRoot, { recursive: true, force: true })
-        .finally(() => process.exit(130))
+    void cleanup().finally(() => process.exit(130))
 })
 
 try {
+    const player = await createBackend(config.player)
+    backends.push(player)
+    const grader = config.judge === config.player ?
+        player :
+        await createBackend(config.judge)
+    if (grader !== player) backends.push(grader)
+
+    const run:Run = {
+        player,
+        grader,
+        resultsDir: join(ROOT, 'test', 'results',
+            new Date().toISOString().replace(/[:.]/g, '-') + '-' +
+            player.label.replace(/[^\w.-]+/g, '_')),
+    }
+
     const fixtures = await loadFixtures()
     const jobs = fixtures.flatMap(fixture => ARMS.flatMap(arm =>
         Array.from({ length: config.reps }, (_, rep) => ({
@@ -79,17 +105,19 @@ try {
 
     console.log(`Running ${jobs.length} games (${fixtures.length} ` +
         `fixtures x ${ARMS.length} arms x ${config.reps} reps), ` +
-        `model ${config.model}, judge ${config.judgeModel}.`)
+        `player ${player.label}, judge ${grader.label}.`)
 
-    const outcomes = await pool(jobs, config.concurrency, runJob)
-    const failed = report(fixtures, outcomes)
-    console.log(`\nCards and verdicts saved in ${RESULTS_DIR}`)
+    const outcomes = await pool(jobs, config.concurrency,
+        job => runJob(run, job))
+    const failed = report(run, fixtures, outcomes)
+    console.log(`\nCards and verdicts saved in ${run.resultsDir}`)
     process.exitCode = failed ? 1 : 0
 } finally {
-    await rm(workRoot, { recursive: true, force: true })
+    await cleanup()
 }
 
-async function runJob (job:Job):Promise<Outcome> {
+async function runJob (run:Run, job:Job):Promise<Outcome> {
+    const { player, grader, resultsDir } = run
     const { fixture, arm, rep } = job
     const label = `${fixture.name}/${arm}-${rep + 1}`
     const workspace = join(workRoot, label)
@@ -98,23 +126,14 @@ async function runJob (job:Job):Promise<Outcome> {
     for (const file of fixture.files) {
         await writeFile(join(workspace, file.name), file.text)
     }
-    if (arm === 'skill') {
-        await cp(SKILL_DIR, join(workspace, '.claude', 'skills',
-            'concept-golf'), { recursive: true })
-    }
+    if (arm === 'skill') await player.installSkill(workspace, SKILL_DIR)
 
-    const game = await runClaude({
-        prompt: PROMPTS[arm],
-        cwd: workspace,
-        args: [
-            '--model', config.model,
-            '--setting-sources', 'project',
-            '--tools', 'Read,Glob,Grep',
-            '--allowedTools', 'Read,Glob,Grep',
-        ],
-    })
+    const prompt = arm === 'skill' ?
+        player.invokeSkill('concept-golf', 'target.md') :
+        CONTROL_PROMPT
+    const game = await player.play(prompt, workspace)
 
-    const outDir = join(RESULTS_DIR, fixture.name)
+    const outDir = join(resultsDir, fixture.name)
     await mkdir(outDir, { recursive: true })
 
     if (game.kind === 'error') {
@@ -125,11 +144,10 @@ async function runJob (job:Job):Promise<Outcome> {
     }
 
     const verdicts = await judge({
+        judge: grader,
         target: fixture.files,
         criteria: fixture.criteria,
         answer: game.text,
-        model: config.judgeModel,
-        cwd: workRoot,
     })
 
     await writeFile(join(outDir, `${arm}-${rep + 1}.md`), game.text)
@@ -144,7 +162,11 @@ async function runJob (job:Job):Promise<Outcome> {
 /**
  * Print one table per fixture. Returns true when the skill arm failed.
  */
-function report (fixtures:Fixture[], outcomes:Outcome[]):boolean {
+function report (
+    run:Run,
+    fixtures:Fixture[],
+    outcomes:Outcome[],
+):boolean {
     let failed = false
     const majority = (n:number) => n * 2 > config.reps
 
@@ -180,11 +202,13 @@ function report (fixtures:Fixture[], outcomes:Outcome[]):boolean {
         }
     }
 
-    const cost = outcomes.reduce((sum, o) => o.kind === 'ok' ?
-        sum + o.costUsd :
-        sum, 0)
-    console.log(`\nGame cost (list price, excludes judging): ` +
-        `$${cost.toFixed(2)}`)
+    const costs = outcomes.flatMap(o =>
+        o.kind === 'ok' && o.costUsd !== null ? [o.costUsd] : [])
+    const total = costs.reduce((sum, c) => sum + c, 0)
+    console.log('\nGame cost (list price, excludes judging): ' +
+        (costs.length ?
+            `$${total.toFixed(2)}` :
+            `not reported by ${run.player.label}`))
     return failed
 }
 

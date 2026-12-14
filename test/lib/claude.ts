@@ -1,66 +1,67 @@
-import { spawn } from 'node:child_process'
-
-export type ClaudeResult =
-    | { kind:'ok'; text:string; structured:unknown; costUsd:number }
-    | { kind:'error'; message:string }
-
-export interface ClaudeRun {
-    prompt:string;
-    cwd:string;
-    args:string[];
-    timeoutMs?:number;
-}
+import { cp } from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import {
+    type Backend,
+    type RunResult,
+    exec,
+    isRecord,
+    GAME_TIMEOUT_MS,
+} from './backend.ts'
 
 /**
- * Run one headless `claude -p` call. The prompt goes over stdin; `args`
- * carries the isolation and model flags, which differ per caller.
+ * Claude Code, headless. Isolation: `--setting-sources` keeps out the
+ * user's CLAUDE.md, plugins and skills; `--strict-mcp-config` keeps out
+ * their MCP servers. Games load only the workspace's own `.claude/`.
  */
-export function runClaude ({
-    prompt,
-    cwd,
-    args,
-    timeoutMs = 15 * 60_000,
-}:ClaudeRun):Promise<ClaudeResult> {
-    return new Promise(resolve => {
-        const child = spawn('claude', [
-            '-p',
-            '--output-format', 'json',
-            '--no-session-persistence',
-            '--strict-mcp-config',
-            ...args,
-        ], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+export function claudeBackend (model:string|null):Backend {
+    const modelArgs = model ? ['--model', model] : []
 
-        let stdout = ''
-        let stderr = ''
-        child.stdout.on('data', chunk => { stdout += chunk })
-        child.stderr.on('data', chunk => { stderr += chunk })
-
-        const timer = setTimeout(() => {
-            child.kill('SIGTERM')
-        }, timeoutMs)
-
-        child.on('error', err => {
-            clearTimeout(timer)
-            resolve({ kind: 'error', message: err.message })
+    const run = async (prompt:string, cwd:string, args:string[]) => {
+        const result = await exec({
+            cmd: 'claude',
+            args: [
+                '-p',
+                '--output-format', 'json',
+                '--no-session-persistence',
+                '--strict-mcp-config',
+                ...modelArgs,
+                ...args,
+            ],
+            cwd,
+            input: prompt,
+            timeoutMs: GAME_TIMEOUT_MS,
         })
+        return result.kind === 'ok' ? parseOutput(result.stdout) : result
+    }
 
-        child.on('close', code => {
-            clearTimeout(timer)
-            if (code !== 0) {
-                return resolve({
-                    kind: 'error',
-                    message: `claude exited ${code}: ` +
-                        (stderr || stdout).slice(0, 500),
-                })
-            }
-            resolve(parseOutput(stdout))
-        })
+    return {
+        label: model ? `claude:${model}` : 'claude',
 
-        child.stdin.end(prompt)
-    })
+        installSkill: (workspace, skillDir) => cp(skillDir,
+            join(workspace, '.claude', 'skills', basename(skillDir)),
+            { recursive: true }),
+
+        invokeSkill: (name, args) => `/${name} ${args}`,
+
+        play: (prompt, workspace) => run(prompt, workspace, [
+            '--setting-sources', 'project',
+            '--tools', 'Read,Glob,Grep',
+            '--allowedTools', 'Read,Glob,Grep',
+        ]),
+
+        complete: ({ system, prompt, schema }) => run(prompt, process.cwd(), [
+            '--setting-sources', '',
+            '--tools', '',
+            '--disable-slash-commands',
+            '--system-prompt', system,
+            '--json-schema', JSON.stringify(schema),
+        ]),
+
+        dispose: async () => {},
+    }
 }
 
-function parseOutput (stdout:string):ClaudeResult {
+function parseOutput (stdout:string):RunResult {
     let data:unknown
     try {
         data = JSON.parse(stdout)
@@ -84,10 +85,6 @@ function parseOutput (stdout:string):ClaudeResult {
         structured: data.structured_output,
         costUsd: typeof data.total_cost_usd === 'number' ?
             data.total_cost_usd :
-            0,
+            null,
     }
-}
-
-export function isRecord (x:unknown):x is Record<string, unknown> {
-    return typeof x === 'object' && x !== null && !Array.isArray(x)
 }

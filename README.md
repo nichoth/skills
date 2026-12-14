@@ -253,6 +253,21 @@ failed. It asks before changing any code.
 npx skills add nichoth/skills --skill concept-golf
 ```
 
+It works with any agent that reads Agent Skills. To install by hand, copy
+`src/concept-golf` into the agent's skills folder, then invoke it by
+name:
+
+| Agent | Skills folder | Invoke |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `/concept-golf target.md` |
+| Codex | `~/.agents/skills/` | `$concept-golf target.md` |
+
+With a bare model and no agent, paste the body of `SKILL.md` (everything
+after the frontmatter), then the files and what to play on.
+
+`disable-model-invocation` is a Claude Code setting. Other agents may
+start the skill on their own when a request sounds like concept golf.
+
 ### Test `concept-golf`
 
 See fixtures in `test/fixtures/concept-golf/` -- a file sync
@@ -297,8 +312,8 @@ the requirements first and checks them with you before playing (from
 ```
 
 The eval plays every fixture twice: once without the skill (control), and
-once with the skill installed and invoked as `/concept-golf`. A separate
-Claude call grades each answer against the shared rubric
+once with the skill installed and invoked explicitly. A separate judge
+call grades each answer against the shared rubric
 (`test/fixtures/concept-golf/rubric.json`) plus the fixture's own. It
 fails if any criterion passes in fewer than a majority of skill runs.
 Control scores are shown for comparison, not asserted.
@@ -307,22 +322,66 @@ Control scores are shown for comparison, not asserted.
 npm run eval
 ```
 
-It uses the `claude` CLI and your normal login, and runs each call
-without your CLAUDE.md, hooks, plugins, or MCP servers. A full run is 18
-games plus 18 judge calls. Cards and verdicts are saved in
-`test/results/` (git-ignored). Use these env vars to make it cheaper:
+The player (the model that plays) and the judge are each set as
+`backend:model`, and can be different. The model part is optional for
+`claude` and `codex`, which then use their default.
+
+| Backend | What it runs | Skill invoked as |
+|---|---|---|
+| `claude` | the `claude` CLI, your login | `/concept-golf target.md` |
+| `codex` | the `codex` CLI, your login | `$concept-golf target.md` |
+| `openai` | any OpenAI-compatible API | the skill's text, then the args |
+
+Every run is isolated from your own setup, so only the skill differs
+between the two arms:
+
+* `claude` runs without your CLAUDE.md, hooks, plugins, skills, or MCP
+  servers.
+* `codex` runs in a temp home folder that holds only a copy of your
+  login (`~/.codex/auth.json`), with account plugins switched off, so it
+  sees none of your AGENTS.md, config, MCP servers, hooks, or skills. The
+  folder is deleted when the run ends. If Codex refreshed your login
+  during the run, the new login is copied back first.
+* `openai` sends nothing but the prompt. There is no agent harness, so
+  the fixture's files are inlined into the prompt, and the skill arm
+  gets the skill's instructions followed by `target.md`, the way an
+  agent would expand it. Point it at a server with `OPENAI_BASE_URL`
+  (default OpenAI) and set `OPENAI_API_KEY` if the server needs one.
+
+Play with Codex's default model, judge with Claude:
+
+```sh
+EVAL_PLAYER=codex npm run eval
+```
+
+Play with a small local model in Ollama:
+
+```sh
+EVAL_PLAYER=openai:qwen3:4b \
+OPENAI_BASE_URL=http://localhost:11434/v1 \
+npm run eval
+```
+
+A judge should be a strong model. If the player is weak, its failures
+are findings about that model, not bugs in the test.
+
+A full run is 18 games plus 18 judge calls. Cards and verdicts are saved
+in `test/results/<time>-<player>/` (git-ignored). Use these env vars to
+make it cheaper:
 
 | Variable | Default | |
 |---|---|---|
+| `EVAL_PLAYER` | `claude:sonnet` | backend and model that play |
+| `EVAL_JUDGE` | `claude:sonnet` | backend and model that grade |
 | `EVAL_REPS` | `3` | runs per arm |
-| `EVAL_MODEL` | `sonnet` | model that plays |
-| `EVAL_JUDGE_MODEL` | `sonnet` | model that grades |
 | `EVAL_FIXTURE` | all | one fixture by name |
 | `EVAL_CONCURRENCY` | `4` | parallel calls |
 
 ```sh
-EVAL_FIXTURE=file-sync EVAL_REPS=1 EVAL_MODEL=haiku npm run eval
+EVAL_FIXTURE=file-sync EVAL_REPS=1 EVAL_PLAYER=claude:haiku npm run eval
 ```
+
+Cost is reported for `claude` only. Codex reports tokens, not dollars.
 
 
 ---------------------------------
@@ -341,3 +400,4 @@ EVAL_FIXTURE=file-sync EVAL_REPS=1 EVAL_MODEL=haiku npm run eval
   ```sh
   npx skills add https://github.com/t3dotgg/tstack --skill sol-loop
   ```
+* [Artificial Productivity](https://gist.github.com/nichoth/f9cf1e8147cd2ada35fa20f8a1e1ec61)
