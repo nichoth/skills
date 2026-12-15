@@ -391,7 +391,38 @@ Cost is reported for `claude` only. Codex reports tokens, not dollars.
 ## Antithesis
 
 Various
-[skills from Antithesis](https://github.com/antithesishq/bombadil/tree/main/.agents/skills):
+[skills from Antithesis](https://github.com/antithesishq/bombadil/tree/main/.agents/skills).
+Hegel tests code, Bombadil tests UIs.
+
+The associated skills for each teach a coding agent to write good tests for it.
+
+### Bombadil
+
+Bombadil is a browser/app fuzz testing tool, a separate program that explores
+the running app and reports any property it sees violated.
+
+```sh
+npm install --save-dev @antithesishq/bombadil
+npx skills add antithesishq/bombadil --skill '*'
+npx skills add antithesishq/antithesis-skills --skill antithesis-research
+```
+
+### Hegel
+
+Hegel is a library inside your test suite: a test draws generated inputs,
+runs them against your code and asserts something that must always hold.
+
+```sh
+npm install --save-dev @hegeldev/hegel
+npx skills add antithesishq/antithesis-skills --skill antithesis-research
+```
+
+[Claude plugins](https://github.com/hegeldev/hegel-skill#installation):
+
+```
+/plugin marketplace add hegeldev/hegel-skill
+/plugin install hegel-skill@hegeldev
+```
 
 ### List
 
@@ -455,3 +486,6 @@ npx skills add antithesishq/bombadil --skill '*'
   npx skills add https://github.com/t3dotgg/tstack --skill sol-loop
   ```
 * [Artificial Productivity](https://gist.github.com/nichoth/f9cf1e8147cd2ada35fa20f8a1e1ec61)
+* [automatically verifying software via loops of agony](https://ghuntley.com/agony/)
+* [hegeldev/hegel-skill](https://github.com/hegeldev/hegel-skill)
+* [antithesishq/bombadil/skills](https://github.com/antithesishq/bombadil/tree/main/.agents/skills)
