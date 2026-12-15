@@ -25,6 +25,10 @@ Install with `npx skills`.
 - [Concept golf](#concept-golf)
   * [Install `concept-golf`](#install-concept-golf)
   * [Test `concept-golf`](#test-concept-golf)
+- [Antithesis](#antithesis)
+  * [List](#list)
+  * [Install One Skill](#install-one-skill)
+  * [Install All Skills](#install-all-skills)
 - [See Also](#see-also)
 
 <!-- tocstop -->
@@ -382,6 +386,56 @@ EVAL_FIXTURE=file-sync EVAL_REPS=1 EVAL_PLAYER=claude:haiku npm run eval
 ```
 
 Cost is reported for `claude` only. Codex reports tokens, not dollars.
+
+
+## Antithesis
+
+Various
+[skills from Antithesis](https://github.com/antithesishq/bombadil/tree/main/.agents/skills):
+
+### List
+
+```sh
+npx skills add antithesishq/bombadil --list
+```
+
+* `fuzzing-with-bombadil`
+  Use when asked to run Bombadil, fuzz a web or terminal UI, or search for
+  unexpected failures. Runs bounded fuzzing campaigns and keeps failing traces.
+* `hegel`
+  Write property-based tests using Hegel across Rust, Go, C++, TypeScript, Java,
+  and OCaml projects. Use this skill whenever the user asks to write tests,
+  add test coverage, or improve testing for functions, modules, or
+  libraries -- especially when the code has properties like round-trips,
+  invariants, or contracts that hold across many inputs. Also triggers on:
+  "property-based tests", "PBT", "hegel", "fuzz", "generative tests",
+  "randomized testing", "test with random inputs", "shrinking",
+  or when existing tests use proptest, quickcheck, rapid, gopter, rapidcheck,
+  fast-check, jqwik, junit-quickcheck, qcheck, or crowbar.
+* `hegel-review`
+   Review property-based tests for the failure modes that make them weak or
+   misleading. Use after writing property-based tests with hegel (or proptest,
+   quickcheck, fast-check, jqwik, etc.), when asked to review property-based
+   tests, or before shipping a change to a PBT suite.
+* `investigating-bombadil-failures`
+  Use when debugging a Bombadil failure or verifying a fix against a recorded
+  run. Inspects traces, reproduces violations, and shrinks failing runs.
+* `writing-bombadil-specifications`
+  Use when writing, changing, or reviewing a Bombadil specification.
+  Covers properties, extractors, action generators, and a review checklist.
+
+
+### Install One Skill
+
+```sh
+npx skills add antithesishq/bombadil --skill writing-bombadil-specifications
+```
+
+### Install All Skills
+
+```sh
+npx skills add antithesishq/bombadil --skill '*'
+```
 
 
 ---------------------------------
