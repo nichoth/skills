@@ -409,7 +409,7 @@ npx skills add antithesishq/antithesis-skills --skill antithesis-research
 
 ### Hegel
 
-Hegel is a library inside your test suite: a test draws generated inputs,
+Hegel is a library inside your test suite. It creates generated inputs,
 runs them against your code and asserts something that must always hold.
 
 ```sh
