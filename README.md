@@ -57,7 +57,7 @@ description: >
 ### Install
 
 ```sh
-npx skills add nichoth/skills --skill deslop -a claude-code -a universal
+npx skills add nichoth/skills --skill deslop
 ```
 
 ---
@@ -93,7 +93,7 @@ disable-model-invocation: true
 ### Install
 
 ```sh
-npx skills add nichoth/skills --skill real-testing -a claude-code -a universal
+npx skills add nichoth/skills --skill real-testing
 ```
 
 ---
@@ -121,7 +121,7 @@ disable-model-invocation: true
 ### Install
 
 ```sh
-npx skills add nichoth/skills --skill proptest -a claude-code -a universal
+npx skills add nichoth/skills --skill proptest
 ```
 
 ---
@@ -145,13 +145,8 @@ disable-model-invocation: true
 From the repo that consumes this:
 
 ```sh
-npx skills add nichoth/skills --skill ux-testing -a claude-code -a universal
+npx skills add nichoth/skills --skill ux-testing
 ```
-
-That will install the skill as a dependency. The `-a` flag is for agent.
-`-a claude-code` installs skills in `.claude/skills/`, `-a universal` installs
-them in `.agents/skills/`. 
-
 
 ## Nested tickets
 
@@ -205,7 +200,7 @@ findings to fill a severity level. State any limits on the review.
 ### Install `adversary` skill
 
 ```sh
-npx skills add nichoth/skills --skill adversary -a claude-code -a universal
+npx skills add nichoth/skills --skill adversary
 ```
 
 ## Loop
@@ -234,7 +229,7 @@ two replies. It does not push unless you ask.
 ### Install `loop`
 
 ```sh
-npx skills add nichoth/skills --skill loop -a claude-code -a universal
+npx skills add nichoth/skills --skill loop
 ```
 
 ## Concept golf
