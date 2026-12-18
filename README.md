@@ -10,6 +10,8 @@ Install with `npx skills`.
 
 - [Deslop](#deslop)
   * [Install](#install)
+- [antithesis-research](#antithesis-research)
+  * [Install `antithesis-research`](#install-antithesis-research)
 - [real-testing](#real-testing)
   * [Install](#install-1)
 - [Prop Testing](#prop-testing)
@@ -26,6 +28,8 @@ Install with `npx skills`.
   * [Install `concept-golf`](#install-concept-golf)
   * [Test `concept-golf`](#test-concept-golf)
 - [Antithesis](#antithesis)
+  * [Bombadil](#bombadil)
+  * [Hegel](#hegel)
   * [List](#list)
   * [Install One Skill](#install-one-skill)
   * [Install All Skills](#install-all-skills)
