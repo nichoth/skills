@@ -12,6 +12,7 @@ Install with `npx skills`.
   * [Install](#install)
 - [antithesis-research](#antithesis-research)
   * [Install `antithesis-research`](#install-antithesis-research)
+  * [Install `antithesis-reseach` fork](#install-antithesis-reseach-fork)
 - [real-testing](#real-testing)
   * [Install](#install-1)
 - [Prop Testing](#prop-testing)
@@ -68,13 +69,20 @@ npx skills add nichoth/skills --skill deslop
 
 ## antithesis-research
 
-Forked from [antithesishq/antithesis-skills](https://github.com/antithesishq/antithesis-skills/tree/acd775db74f55d47c037a3ee97858bd0c96791aa/antithesis-research).
-
-
 ### Install `antithesis-research`
 
 ```sh
 npx skills add antithesishq/antithesis-skills --skill antithesis-research
+```
+
+### Install `antithesis-reseach` fork
+
+Forked from [antithesishq/antithesis-skills](https://github.com/antithesishq/antithesis-skills/tree/acd775db74f55d47c037a3ee97858bd0c96791aa/antithesis-research).
+
+The fork has `disable-model-invocation: true`, otherwise is the same.
+
+```sh
+npx skills add nichoth/skills --skill antithesis-research
 ```
 
 
