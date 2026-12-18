@@ -62,6 +62,18 @@ npx skills add nichoth/skills --skill deslop -a claude-code -a universal
 
 ---
 
+## antithesis-research
+
+Forked from [antithesishq/antithesis-skills](https://github.com/antithesishq/antithesis-skills/tree/acd775db74f55d47c037a3ee97858bd0c96791aa/antithesis-research).
+
+
+### Install `antithesis-research`
+
+```sh
+npx skills add antithesishq/antithesis-skills --skill antithesis-research
+```
+
+
 ## real-testing
 
 Forked from [Corvidae-Coding-Projects](https://github.com/Corvidae-Coding-Projects/Project-Peritus/tree/9af00845b71a4ee793ecc2f9b5d05adb749a009d/skills/real-testing).
