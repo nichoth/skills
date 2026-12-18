@@ -398,7 +398,7 @@ The associated skills for each teach a coding agent to write good tests for it.
 
 ### Bombadil
 
-Bombadil is a browser/app fuzz testing tool, a separate program that explores
+Bombadil is a browser/app fuzz testing tool -- a separate program that explores
 the running app and reports any property it sees violated.
 
 ```sh
